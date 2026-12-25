@@ -357,3 +357,5 @@ create table if not exists public.wallet_transactions (
   created_at timestamptz not null default now()
 );
 create index if not exists idx_wallet_transactions_wallet on public.wallet_transactions(wallet_id, created_at desc);
+
+commit;
