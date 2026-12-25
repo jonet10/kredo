@@ -18,6 +18,7 @@ Comptes de test: `client@kredo.ht` (KYC approuvé), `client2@kredo.ht` (sans KYC
 ## Documentation
 - [Architecture](docs/ARCHITECTURE.md)
 - [Installation & déploiement](docs/INSTALLATION_DEPLOYMENT.md)
+- [Déploiement Cloudflare Workers](docs/DEPLOYMENT_CLOUDFLARE.md)
 - [API](docs/API.md)
 - [Rapport de sécurité](docs/SECURITY_REPORT.md)
 - [Rapport des tests](docs/TEST_REPORT.md)
