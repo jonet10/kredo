@@ -10,11 +10,11 @@ export async function GET() {
 
   const [profiles, applications, loans, journals, entries, audit, risk] = await Promise.all([
     admin.from("profiles").select("id, status"),
-    admin.from("credit_applications").select("id, status, amount"),
-    admin.from("loans").select("id, status, principal_amount, total_due, total_paid, outstanding_amount"),
+    admin.from("credit_applications").select("id, user_id, amount, total_repayable, status, created_at, decision_reason, profiles!credit_applications_user_id_fkey(full_name, email), credit_products(name)"),
+    admin.from("loans").select("id, user_id, status, principal_amount, total_due, total_paid, outstanding_amount, credit_products(name)"),
     admin.from("ledger_journals").select("id, description, created_at, idempotency_key").order("created_at", { ascending: false }).limit(30),
     admin.from("ledger_entries")
-      .select("id, journal_id, debit, credit, account_id, ledger_accounts(code, name)")
+      .select("id, journal_id, debit, credit, memo, created_at, ledger_accounts(code, name)")
       .order("created_at", { ascending: false })
       .limit(100),
     admin.from("audit_logs").select("id, action, entity_type, entity_id, created_at, actor_id").order("created_at", { ascending: false }).limit(30),

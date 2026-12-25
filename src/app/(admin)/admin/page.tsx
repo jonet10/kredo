@@ -112,10 +112,10 @@ export default function AdminPage() {
           <div style={{display:'grid', gap:'.8rem'}}>{pending.map(a => (
             <div key={a.id} style={{border:'1px solid var(--border)', borderRadius:10, padding:'.9rem', display:'grid', gap:'.6rem'}}>
               <div style={{display:'flex', justifyContent:'space-between', gap:'.5rem', flexWrap:'wrap'}}>
-                <div><strong>{a.profiles?.full_name ?? a.user_id.slice(0,8)}</strong> <span className="muted" style={{fontSize:'.84rem'}}>{a.profiles?.email ?? ""} • {a.credit_products?.name ?? ""}</span></div>
-                <StatusBadge status={a.status.toUpperCase()}/>
+                <div><strong>{a.profiles?.full_name ?? (a.user_id ?? "").slice(0,8)}</strong> <span className="muted" style={{fontSize:'.84rem'}}>{a.profiles?.email ?? ""} • {a.credit_products?.name ?? ""}</span></div>
+                <StatusBadge status={(a.status ?? "").toUpperCase()}/>
               </div>
-              <div className="muted" style={{fontSize:'.88rem'}}>Capital {formatHTG(a.amount)} • Total dû {formatHTG(a.total_repayable)} • {a.created_at.slice(0,10)}</div>
+              <div className="muted" style={{fontSize:'.88rem'}}>Capital {formatHTG(a.amount)} • Total dû {formatHTG(a.total_repayable)} • {(a.created_at ?? "").slice(0,10)}</div>
               {hasPermission("loans.approve") && <div style={{display:'flex', gap:'.5rem', flexWrap:'wrap'}}>
                 <input className="input" style={{flex:'1 1 260px'}} placeholder="Motif de la décision (journalisé)" value={reasonById[a.id] ?? ""} onChange={e=>setReasonById({...reasonById, [a.id]: e.target.value})}/>
                 <button className="btn btn-primary" disabled={busy} onClick={()=>decide(a.id, "APPROVE")}>Approuver</button>
@@ -129,7 +129,7 @@ export default function AdminPage() {
         <h2 style={{margin:'0 0 .8rem', fontSize:'1.15rem'}}>Prêts acceptés — décaissement sandbox</h2>
         <div style={{display:'grid', gap:'.6rem'}}>{acceptedLoans.map(l => (
           <div key={l.id} style={{display:'flex', justifyContent:'space-between', alignItems:'center', gap:'.6rem', flexWrap:'wrap'}}>
-            <div><strong>{l.user_id.slice(0,8)}</strong> — {formatHTG(l.principal_amount)} • {l.credit_products?.name ?? ""}</div>
+            <div><strong>{(l.user_id ?? "").slice(0,8)}</strong> — {formatHTG(l.principal_amount)} • {l.credit_products?.name ?? ""}</div>
             {hasPermission("loans.disburse") ?
               <button className="btn btn-primary" disabled={busy} onClick={()=>disburse(l.id)}>Décaisser (sandbox)</button> :
               <span className="muted" style={{fontSize:'.84rem'}}>Permission loans.disburse requise</span>}
@@ -142,7 +142,7 @@ export default function AdminPage() {
         <p className="muted" style={{fontSize:'.86rem', margin:'0 0 .8rem'}}>Chaque journal est équilibré : total débit = total crédit. Écritures validées immuables.</p>
         <table className="table"><thead><tr><th>Journal</th><th>Date</th><th>Compte</th><th>Débit</th><th>Crédit</th><th>Memo</th></tr></thead><tbody>
           {data.ledgerEntries.map(e=>(
-            <tr key={e.id}><td>{e.journal_id.slice(0,8)}</td><td>{e.created_at.slice(0,10)}</td><td>{e.ledger_accounts?.code ?? "—"}</td><td>{e.debit ? formatHTG(e.debit) : '—'}</td><td>{e.credit ? formatHTG(e.credit) : '—'}</td><td className="muted">{e.memo}</td></tr>
+            <tr key={e.id}><td>{(e.journal_id ?? "").slice(0,8)}</td><td>{(e.created_at ?? "").slice(0,10)}</td><td>{e.ledger_accounts?.code ?? "—"}</td><td>{e.debit ? formatHTG(e.debit) : '—'}</td><td>{e.credit ? formatHTG(e.credit) : '—'}</td><td className="muted">{e.memo}</td></tr>
           ))}
         </tbody></table>
       </div></Card>
@@ -151,7 +151,7 @@ export default function AdminPage() {
         <h2 style={{margin:'0 0 .8rem', fontSize:'1.15rem'}}>Journal d&apos;audit & alertes de risque</h2>
         <div className="grid grid-2">
           <div><strong style={{fontSize:'.9rem'}}>Audit</strong><ul style={{fontSize:'.85rem', paddingLeft:'1.1rem'}}>
-            {data.auditLogs.map(a=><li key={a.id}>{a.action} — {a.entity_type} ({a.created_at.slice(0,16).replace('T',' ')})</li>)}
+            {data.auditLogs.map(a=><li key={a.id}>{a.action} — {a.entity_type} ({(a.created_at ?? "").slice(0,16).replace("T"," ")})</li>)}
           </ul></div>
           <div><strong style={{fontSize:'.9rem'}}>Risques</strong><ul style={{fontSize:'.85rem', paddingLeft:'1.1rem'}}>
             {data.riskEvents.map(r=><li key={r.id}>[{r.severity}] {r.event_type}: {r.message}</li>)}
@@ -161,3 +161,5 @@ export default function AdminPage() {
     </div>
   );
 }
+
+
