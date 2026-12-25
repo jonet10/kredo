@@ -1,7 +1,7 @@
-# PROJECT_STATUS — KREDO (MVP)
+# PROJECT_STATUS — KREDO (MVP connecté à Supabase)
 
 Date: 2026-12-25  
-Statut global: **MVP fonctionnel en mode démonstration / sandbox** (prêt pour intégration Supabase et validation réglementaire).
+Statut global: **MVP fonctionnel connecté à un projet Supabase réel (`kredo-haiti`), en mode SANDBOX** — données persistées, aucun fonds réel déplacé.
 
 ## Audit initial
 - Dossier initial: vide (aucun dépôt Git, aucun code existant).
@@ -9,28 +9,34 @@ Statut global: **MVP fonctionnel en mode démonstration / sandbox** (prêt pour 
 - Décision: Next.js 16 (App Router, TypeScript, Tailwind) + Supabase/PostgreSQL avec migrations versionnées + logique financière côté serveur.
 - Remarque: le dossier racine `Kredo` contient une majuscule interdite par npm; le projet a été initialisé dans `kredo-platform/`.
 
-## Modules terminés (MVP)
+## Instance Supabase active
+- Projet: `kredo-haiti` (`rrichrqyaedhlyrnsljx`), URL `https://rrichrqyaedhlyrnsljx.supabase.co`, état `Healthy`, compute NANO.
+- 6 migrations appliquées via Supabase Management API (`commit;` explicite requis): schéma (29 tables), grand livre/télécom/notifications/risques, RLS, seed, RPC financières, grants & RPC de demande/décision/acceptation/décaissement/remboursement.
+- 29/29 tables avec RLS activée; 5 rôles, 15 permissions, 3 produits de crédit demo, 4 fournisseurs de paiement, 3 opérateurs télécom, 9 comptes du grand livre, 3 paramètres système.
+- Comptes de test sandbox créés via `scripts/seed-users.mjs`: `admin@kredo.ht`, `agent@kredo.ht`, `finance@kredo.ht`, `client@kredo.ht` (KYC approuvé, niveau 3 / 1 500 HTG), `client2@kredo.ht` (sans KYC). Mot de passe par défaut `KredoTest!2026` (`KREDO_TEST_PASSWORD` pour l'override). **À supprimer avant toute mise en production.**
+- `.env.local` (gitignored) contient URL, clé publishable/anon, clé service_role, `DATABASE_URL` et feature flags tous `false`, `NEXT_PUBLIC_DEMO_MODE=false`.
+
+## Modules terminés (MVP connecté)
 | Module | Détails |
 |---|---|
 | Fondations Next.js / PWA | App Router, TypeScript strict, Tailwind, manifest + icônes, layout responsive |
-| Landing page & parcours auth | `/`, `/login`, `/register` (Supabase Auth prêt; démo sans clés) |
-| Schéma PostgreSQL | 30 tables, UUID, FK, index, contraintes, 5 migrations versionnées |
-| RLS & RBAC | RLS activée sur toutes les tables; 5 rôles et permissions granulaires |
-| Comptabilité double-entry | `ledger_accounts/journals/entries`, immutabilité par trigger, RPC équilibre + idempotence |
+| Auth réelle | `POST /api/auth/register|login|logout`, `GET /api/me`; trigger `handle_new_user()` (profil, rôle client, limite niveau 1, portefeuille); rate limiting par IP |
+| Schéma PostgreSQL | 29 tables, UUID, FK, index, contraintes, 6 migrations versionnées |
+| RLS & RBAC | RLS sur toutes les tables; 5 rôles et 15 permissions granulaires; gardes serveur JWT + rôle |
+| Comptabilité double-entry | `ledger_accounts/journals/entries`, immutabilité par trigger, RPC équilibrée + idempotence |
 | Machine à états prêt | 14 statuts, transitions contrôlées (TS + RPC SQL + audit) |
-| Moteur de scoring | Règles explicables, 5 niveaux/limites, surendettement, fraude, révision humaine |
-| Microcrédit d'urgence | `/apply` (devis, conditions, acceptation explicite), `/loans`, `/history` |
-| Portefeuille (suivi) | `/wallet` — solde disponible = 0 sans fonds réels; pas de garde de fonds |
-| Remboursements | UI simulation totale/partielle + reçu; API réelle désactivée (403) sans confirmation fournisseur |
-| Back-office | `/admin`, `/admin/users`, `/admin/finance`, export CSV `/api/reports/export` |
-| Crédit téléphonique | `/telecom` + `TelecomProviderInterface`, `SandboxTelecomProvider`, placeholders Digicel/Natcom |
-| Notifications / Assistance | `/notifications`, `/support` (in-app/démo, sans données sensibles) |
+| Scoring serveur | `public.compute_credit_score` depuis l'état DB uniquement, règles explicables, 5 niveaux, surendettement, révision humaine |
+| Microcrédit d'urgence | `/apply` → `submit_credit_application`, `/loans`, `/history`, acceptation explicite via `client_accept_loan` |
+| Décision & décaissement | `POST /api/admin/applications` (`review_credit_application`), `POST /api/admin/disburse` (`sandbox_disburse_loan`) avec séparation des tâches |
+| Remboursements sandbox | `POST /api/loans/repay` (`sandbox_repay_loan`) : total/partiel, reçus, rapprochement, idempotence, journal équilibré; aucun fonds réel |
+| Portefeuille (suivi) | `/wallet` — solde interne, mouvements, fonds réellement disponibles = 0; pas de garde de fonds |
+| Back-office | `/admin`, `/admin/users`, `/admin/finance`, export CSV `/api/reports/export` restreint au staff |
+| Crédit téléphonique | `/telecom` + `POST /api/telecom/sandbox`, `TelecomProviderInterface`, placeholders Digicel/Natcom |
+| Notifications / Assistance | `/notifications`, `/support` + `POST /api/support` persisté, sans données sensibles |
 | Adaptateurs paiement | `PaymentProviderInterface`, `SandboxPaymentProvider`, placeholders MonCash/NatCash |
-| Tests & qualité | 15 tests automatisés, lint 0 erreur, build de production réussi, smoke test HTTP |
 
 ## Modules en cours / non finalisés
-- Persistance serveur complète des demandes et remboursements via Supabase (schéma et RPC prêts; UI fonctionne en démo locale et l'API `/api/loans/applications` calcule en sandbox sans écriture DB).
-- MFA administrateur, rate limiting distribué, storage KYC, notifications email/SMS réelles.
+- MFA administrateur, rate limiting distribué, upload/revue KYC via Supabase Storage, notifications email/SMS réelles.
 - PWA installable complète (icônes PNG + service worker) et préparation Flutter Android.
 - Module microcrédit commercial (désactivé pour MVP).
 
@@ -40,22 +46,21 @@ Statut global: **MVP fonctionnel en mode démonstration / sandbox** (prêt pour 
 
 ## Tests réussis
 - `npm test`: **15/15 réussis** (`tests/domain.test.ts`) — scoring, approbation/refus, tarification 1500+250=1750, machine à états, équilibre grand livre, remboursement total/partiel, idempotence, RBAC, sandbox télécom/paiement.
-- `npm run lint`: 0 erreur.
-- `npm run typecheck` / `npm run build`: réussis.
-- Smoke test HTTP sur les 15 pages et `/api/loans/applications` (200), `/api/reports/export` (200).
+- `npm run test:e2e`: **12/12 vérifications réussies** (`scripts/e2e-live.mjs`) contre le serveur Next.js + Supabase réel : 401 anonyme, RBAC 403, scoring serveur, idempotence simple et concurrente, isolation RLS entre deux clients, refus explicable KYC, séparation des tâches agent/finance, acceptation client, décaissement sandbox + journal, remboursement partiel/total + double paiement + surpaiement, grand livre équilibré, export CSV staff, KYC/support/télécom sandbox.
+- `npm run lint`, `npm run typecheck`, `npm run build`: 0 erreur.
+- Smoke test HTTP: 15 pages + manifest = 200.
 
 ## Tests échoués
-- Aucun à ce jour (les tests RLS/concurrence sur instance Supabase réelle restent à exécuter après configuration du projet).
+- Aucun à ce jour.
 
 ## Risques identifiés
-- Risque réglementaire: aucune activité réelle ne doit être activée sans agréments et partenariats.
+- Risque réglementaire: aucune activité réelle ne doit être activée sans agréments et partenariats; comptes de test à purger avant production.
 - Risque de surendettement: mitigé par scoring explicable + limites par niveau + expositions; à calibrer avec données réelles.
-- Risque d'intégrité financière: mitigé par entiers HTG, grand livre immuable, RPC équilibré, idempotence.
-- Risque de synchronisation UI/DB: mode démo local non persisté entre sessions; à brancher sur Supabase avant exploitation.
+- Risque d'intégrité financière: mitigé par entiers HTG, grand livre immuable, RPC équilibrée, idempotence transactionnelle.
+- Accès direct PostgreSQL local bloqué par DNS (résolution AAAA seule pour `db.rrichrqyaedhlyrnsljx.supabase.co`); l'administration de la base s'effectue via Supabase Management API / Dashboard.
 
 ## Prochaines étapes
-1. Configurer un projet Supabase (dev/staging), appliquer les migrations et activer l'authentification réelle.
-2. Brancher les Route Handlers sur les tables/RPC Supabase avec JWT + RBAC + idempotence transactionnelle.
-3. Implémenter KYC Storage, MFA admin, rate limiting et notifications sécurisées.
-4. Exécuter les tests d'intégration RLS, concurrence et rapprochement sur Supabase.
-5. Obtenir autorisations/contrats officiels avant d'activer tout feature flag réel.
+1. Implémenter KYC Storage, MFA admin, rate limiting distribué et notifications sécurisées.
+2. Purger les comptes de test et changer tous les secrets avant toute mise en ligne.
+3. Obtenir autorisations/contrats officiels avant d'activer tout feature flag réel.
+4. Préparer le module commercial et l'application Android ultérieurement.

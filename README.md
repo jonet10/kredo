@@ -1,14 +1,19 @@
 # KREDO
 
-Plateforme FinTech de microcrédit et services financiers en Haïti (HTG). MVP prioritaire: **microcrédit d'urgence**, exécuté par défaut en **mode démonstration / sandbox** sans mouvement de fonds réel.
+Plateforme FinTech de microcrédit et services financiers en Haïti (HTG). MVP prioritaire: **microcrédit d'urgence**, connecté à Supabase et exécuté en **mode sandbox** (données réelles persistées, aucun mouvement de fonds réel).
 
 ## Démarrage rapide
 ```bash
 cd kredo-platform
 npm install
+cp .env.example .env.local   # renseigner les clés Supabase (jamais commitées)
 npm run dev
 ```
-Ouvrir `http://localhost:3000`. Copier `.env.example` vers `.env.local` pour connecter Supabase.
+Ouvrir `http://localhost:3000`. Appliquer les migrations SQL (`supabase/migrations/`, dans l'ordre) puis créer les comptes de test sandbox:
+```bash
+node scripts/seed-users.mjs
+```
+Comptes de test: `client@kredo.ht` (KYC approuvé), `client2@kredo.ht` (sans KYC), `agent@kredo.ht`, `finance@kredo.ht`, `admin@kredo.ht` — mot de passe `KredoTest!2026` (ou `KREDO_TEST_PASSWORD`). **À supprimer avant production.**
 
 ## Documentation
 - [Architecture](docs/ARCHITECTURE.md)
@@ -21,7 +26,9 @@ Ouvrir `http://localhost:3000`. Copier `.env.example` vers `.env.local` pour con
 
 ## Vérification
 ```bash
-npm run lint && npm test && npm run build
+npm run lint && npm run typecheck && npm test && npm run build
+# Avec le serveur de dev lancé et les comptes de test créés :
+npm run test:e2e
 ```
 
 ## Avertissement réglementaire

@@ -1,8 +1,8 @@
-# Rapport des tests — KREDO MVP
+# Rapport des tests — KREDO MVP (Supabase connecté)
 
-Exécution : `npm test` (Node.js test runner, `--experimental-strip-types`), `npm run lint`, `npm run build`.
+Exécution : `npm test`, `npm run test:e2e`, `npm run lint`, `npm run typecheck`, `npm run build`.
 
-## Tests automatisés (15/15 réussis)
+## Tests unitaires (15/15 réussis)
 Fichier : `tests/domain.test.ts`
 1. Validation KYC lors de l'inscription / éligibilité
 2. Approbation profil conforme
@@ -20,14 +20,29 @@ Fichier : `tests/domain.test.ts`
 14. Adaptateur télécom sandbox sans fausse recharge réelle
 15. Adaptateurs de paiement sandbox uniquement
 
-## Vérifications complémentaires
-- `npm run lint` : 0 erreur
-- `npm run build` : compilation et typage réussis, routes générées
+## Tests E2E sur instance Supabase réelle (12/12 réussis)
+Fichier : `scripts/e2e-live.mjs` (`npm run test:e2e`, contre `http://127.0.0.1:3102` lors de la validation; `KREDO_E2E_BASE_URL` configurable). Prérequis: `npm run dev`, `node scripts/seed-users.mjs`, comptes de test sandbox.
 
-## Scénarios à exécuter sur Supabase (prochaine phase)
-- Isolation RLS entre utilisateurs (deux comptes clients)
-- Tentative d'accès non autorisé à `/admin` et aux écritures comptables
-- Vérification de l'unicité `idempotency_key` sous concurrence
-- Atomicité d'un décaissement + journal + mise à jour `loans` dans une transaction
-- Rapprochement d'un paiement avec référence externe
-- Tests de charge sur `/api/loans/applications`
+1. Accès anonyme bloqué (401 `/api/me`, 401 `/api/reports/export`)
+2. Profil, KYC, rôle et limite chargés depuis Supabase
+3. RBAC: client bloqué sur `/api/admin/*` et export CSV (403)
+4. Demande 1 500 + 250 = 1 750 HTG persistée + idempotence
+5. Isolation RLS entre deux clients (`/api/loans/applications`, `/api/loans`)
+6. Refus explicable pour KYC non approuvé (règles serveur)
+7. Approbation humaine par `credit_agent`; séparation des tâches (`agent` ne décaisse pas, `finance_manager` n'approuve pas)
+8. Acceptation explicite du client enregistrée
+9. Décaissement sandbox par `finance_manager` + journal équilibré + idempotence
+10. Remboursement partiel puis total; double paiement **concurrent** et surpaiement bloqués
+11. Grand livre équilibré (3 500 HTG débit = crédit) + export CSV staff
+12. Soumission KYC, ticket support et simulation télécom persistés sans fonds réels
+
+## Vérifications complémentaires
+- `npm run lint`: 0 erreur, 0 avertissement.
+- `npm run typecheck` / `npm run build`: 34 routes générées sans erreur.
+- Smoke test HTTP: 15 pages + `/manifest.json` = 200.
+- Contraintes DB vérifiées: 29 tables avec RLS; `_insert_balanced_journal(jsonb)` révoqué de `anon`/`authenticated`/`public` (un client ne peut pas forger une écriture comptable).
+
+## À ajouter avant production
+- Tests de charge sur `/api/loans/applications` et `/api/auth/login`.
+- Renouvellement automatique des sessions / expiration MFA admin.
+- Tests de réconciliation avec un vrai fournisseur agréé (actuellement bloqué).
