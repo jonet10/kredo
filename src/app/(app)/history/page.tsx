@@ -1,26 +1,43 @@
-import Link from "next/link";
+"use client";
+import { useEffect, useState } from "react";
 import { Card, StatusBadge } from "@/components/ui/primitives";
-import { demoApplications, demoLoans } from "@/lib/data/demo";
+import { AuthRequired } from "@/components/ui/AuthRequired";
+import { useSession, apiFetch } from "@/lib/client/use-session";
 import { formatHTG } from "@/lib/domain/money";
 
+interface AppRow {
+  id: string; amount: number; fee_amount: number; total_repayable: number;
+  status: string; created_at: string; decision_reason: string | null;
+  credit_products?: { name: string } | null;
+}
+
 export default function HistoryPage() {
+  const { session, loading } = useSession();
+  const [apps, setApps] = useState<AppRow[]>([]);
+
+  useEffect(() => {
+    if (session) apiFetch<{ applications: AppRow[] }>("/api/loans/applications")
+      .then(d => setApps(d.applications ?? [])).catch(() => {});
+  }, [session]);
+
+  if (loading) return <p className="muted">Chargement...</p>;
+  if (!session) return <AuthRequired/>;
+
   return (
     <div style={{display:'grid', gap:'1.4rem'}}>
-      <div><h1 style={{margin:0, fontSize:'1.8rem'}}>Historique financier</h1><p className="muted" style={{margin:'.3rem 0 0'}}>Demandes, prêts et remboursements (données de démonstration).</p></div>
+      <h1 style={{margin:0, fontSize:'1.8rem'}}>Historique des demandes</h1>
       <Card><div style={{padding:'1.25rem'}}>
-        <h2 style={{margin:'0 0 .8rem', fontSize:'1.15rem'}}>Demandes de crédit</h2>
-        <table className="table"><thead><tr><th>Date</th><th>Montant</th><th>Total dû</th><th>Statut</th></tr></thead><tbody>
-          {demoApplications.filter(a=>a.userId==='demo-user-1').map(a=>(
-            <tr key={a.id}><td>{a.createdAt}</td><td>{formatHTG(a.amount)}</td><td>{formatHTG(a.totalRepayable)}</td><td><StatusBadge status={a.status}/></td></tr>
-          ))}
-        </tbody></table>
-      </div></Card>
-      <Card><div style={{padding:'1.25rem'}}>
-        <h2 style={{margin:'0 0 .8rem', fontSize:'1.15rem'}}>Prêts</h2>
-        <table className="table"><thead><tr><th>Référence</th><th>Produit</th><th>Total dû</th><th>Remboursé</th><th>Statut</th></tr></thead><tbody>
-          {demoLoans.map(l=>(<tr key={l.id}><td>{l.id}</td><td>{l.productName}</td><td>{formatHTG(l.totalDue)}</td><td>{formatHTG(l.totalPaid)}</td><td><StatusBadge status={l.status}/></td></tr>))}
-        </tbody></table>
-        <Link href="/apply" className="btn btn-primary" style={{marginTop:'1rem'}}>Nouvelle demande</Link>
+        {apps.length === 0 ? <p className="muted">Aucune demande enregistrée.</p> :
+          <table className="table"><thead><tr><th>Date</th><th>Produit</th><th>Capital</th><th>Total dû</th><th>Statut</th><th>Motif</th></tr></thead><tbody>
+            {apps.map(a => <tr key={a.id}>
+              <td>{a.created_at.slice(0,10)}</td>
+              <td>{a.credit_products?.name ?? "—"}</td>
+              <td>{formatHTG(a.amount)}</td>
+              <td>{formatHTG(a.total_repayable)}</td>
+              <td><StatusBadge status={a.status.toUpperCase()}/></td>
+              <td className="muted" style={{fontSize:'.84rem'}}>{a.decision_reason ?? "—"}</td>
+            </tr>)}
+          </tbody></table>}
       </div></Card>
     </div>
   );

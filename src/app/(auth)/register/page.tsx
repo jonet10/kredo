@@ -2,8 +2,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
-import { isDemoMode } from "@/lib/env";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -13,27 +11,26 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [language, setLanguage] = useState("fr");
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
-  const demo = isDemoMode();
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError(""); setLoading(true);
+    setError(""); setMessage(""); setLoading(true);
     try {
-      if (demo) { router.push("/dashboard"); return; }
-      const supabase = createClient();
-      const { data, error } = await supabase.auth.signUp({
-        email, password,
-        options: { data: { full_name: fullName, phone, language } },
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fullName, email, phone, language, password }),
       });
-      if (error) throw error;
-      if (data.user) {
-        const { error: pErr } = await supabase.from("profiles").upsert({
-          id: data.user.id, full_name: fullName, email, phone, language,
-        });
-        if (pErr) throw pErr;
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Erreur d'inscription");
+      if (data.confirmationRequired) {
+        setMessage("Compte créé. Confirmez votre adresse email par le lien reçu avant de vous connecter.");
+        return;
       }
       router.push("/dashboard");
+      router.refresh();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Erreur d'inscription");
     } finally { setLoading(false); }
@@ -47,16 +44,14 @@ export default function RegisterPage() {
       <div className="card" style={{padding:'1.75rem'}}>
         <h1 style={{margin:'0 0 .4rem', fontSize:'1.6rem'}}>Créer un compte</h1>
         <p className="muted" style={{margin:'0 0 1.25rem', fontSize:'.92rem'}}>Commencez par votre profil. La vérification d&apos;identité sera demandée avant tout crédit.</p>
-        {demo && <div style={{background:'#eef7f3', border:'1px solid #cfe8dd', padding:'.75rem', borderRadius:10, fontSize:'.86rem', marginBottom:'1rem'}}>
-          <strong>Mode démonstration</strong> : inscription simulée, données non persistées.
-        </div>}
         <form onSubmit={onSubmit} style={{display:'grid', gap:'.9rem'}}>
-          <div><label className="label" htmlFor="name">Nom complet</label><input id="name" className="input" value={fullName} onChange={e=>setFullName(e.target.value)} required/></div>
+          <div><label className="label" htmlFor="name">Nom complet</label><input id="name" className="input" value={fullName} onChange={e=>setFullName(e.target.value)} required minLength={2}/></div>
           <div><label className="label" htmlFor="email">Adresse email</label><input id="email" className="input" type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></div>
-          <div><label className="label" htmlFor="phone">Téléphone (+509)</label><input id="phone" className="input" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+509 34 00 0000" required/></div>
+          <div><label className="label" htmlFor="phone">Téléphone (+509)</label><input id="phone" className="input" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+509 34 00 0000" required minLength={6}/></div>
           <div><label className="label" htmlFor="lang">Langue</label><select id="lang" className="input" value={language} onChange={e=>setLanguage(e.target.value)}><option value="fr">Français</option><option value="ht">Kreyòl ayisyen</option><option value="en">English</option></select></div>
-          <div><label className="label" htmlFor="password">Mot de passe (6 caractères min.)</label><input id="password" className="input" type="password" value={password} onChange={e=>setPassword(e.target.value)} minLength={6} required/></div>
+          <div><label className="label" htmlFor="password">Mot de passe (8 caractères min.)</label><input id="password" className="input" type="password" value={password} onChange={e=>setPassword(e.target.value)} minLength={8} required/></div>
           {error && <p className="badge red" style={{margin:0}}>{error}</p>}
+          {message && <p style={{margin:0, padding:'.75rem', background:'#eef7f3', borderRadius:10, fontSize:'.9rem'}}>{message}</p>}
           <button className="btn btn-primary" type="submit" disabled={loading}>{loading ? "Création..." : "Créer mon compte"}</button>
         </form>
         <p className="muted" style={{marginTop:'1.25rem', fontSize:'.9rem'}}>Déjà inscrit ? <Link href="/login" style={{color:'var(--brand)', fontWeight:600}}>Se connecter</Link></p>

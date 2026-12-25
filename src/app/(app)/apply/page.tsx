@@ -1,98 +1,124 @@
 "use client";
-import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Card } from "@/components/ui/primitives";
-import { demoProducts, demoUser } from "@/lib/data/demo";
-import { calcFlatFee, formatHTG } from "@/lib/domain/money";
-import { evaluateCredit } from "@/lib/domain/scoring";
+import { AuthRequired } from "@/components/ui/AuthRequired";
+import { useSession, apiFetch } from "@/lib/client/use-session";
+import { createClient } from "@/lib/supabase/client";
+import { formatHTG } from "@/lib/domain/money";
+
+function makeApplicationKey(): string {
+  return `app-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+interface Product {
+  id: string; code: string; name: string; description: string;
+  min_amount: number; max_amount: number; min_term_days: number; max_term_days: number;
+  fee_type: "flat" | "percent"; fee_value: number; config: { amount_presets?: number[] };
+}
+
+interface SubmitResult {
+  application_id: string; status: string; fee_amount: number; total_repayable: number;
+  idempotent: boolean; score?: { score: number; recommended_decision: string; reasons: string[] };
+}
 
 export default function ApplyPage() {
-  const router = useRouter();
-  const [productId, setProductId] = useState(demoProducts[0].id);
+  const { session, loading } = useSession();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [code, setCode] = useState("EMERGENCY_7D");
   const [amount, setAmount] = useState(1500);
-  const [termDays, setTermDays] = useState(7);
   const [purpose, setPurpose] = useState("");
   const [accepted, setAccepted] = useState(false);
+  const [key, setKey] = useState("");
+  const [result, setResult] = useState<SubmitResult | null>(null);
   const [error, setError] = useState("");
-  const product = demoProducts.find(p => p.id === productId) ?? demoProducts[0];
-  const fee = useMemo(() => calcFlatFee(amount, product.feeType, product.feeValue), [amount, product]);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.from("credit_products").select("*").eq("is_active", true).order("min_term_days").then(({ data }) => {
+      if (data && data.length > 0) {
+        setProducts(data as Product[]);
+        setCode((data[0] as Product).code);
+        setAmount((data[0] as Product).config?.amount_presets?.at(-1) ?? (data[0] as Product).max_amount);
+      }
+    });
+  }, []);
+
+  if (loading) return <p className="muted">Chargement...</p>;
+  if (!session) return <AuthRequired/>;
+
+  const product = products.find(p => p.code === code);
+  const fee = product ? (product.fee_type === "percent" ? Math.round(amount * product.fee_value / 100) : product.fee_value) : 0;
   const total = amount + fee;
+  const presets = product?.config?.amount_presets ?? [250, 500, 1000, 1500];
 
-  const eligibility = useMemo(() => evaluateCredit({
-    kycVerified: demoUser.kycStatus === "approved",
-    accountAgeDays: 120,
-    previousLoans: 2,
-    repaidLoans: 1,
-    latePayments: 0,
-    defaults: 0,
-    currentOutstanding: 0,
-    requestedAmount: amount,
-    monthlyIncome: 9000,
-    recentApplications30d: 0,
-    fraudSignals: 0,
-  }), [amount]);
-
-  function submit() {
-    setError("");
-    if (!accepted) { setError("Vous devez accepter explicitement les conditions."); return; }
-    if (amount < product.minAmount || amount > Math.min(product.maxAmount, demoUser.creditLimit)) {
-      setError("Montant non éligible selon votre limite."); return;
-    }
-    // Demo: no real money movement. Persisted to Supabase when configured (see API route).
-    sessionStorage.setItem("kredo_demo_application", JSON.stringify({ productId, amount, termDays, fee, total, purpose, createdAt: new Date().toISOString() }));
-    router.push("/loans?created=1");
+  async function submit() {
+    if (!accepted || !product) return;
+    setSubmitting(true); setError("");
+    const currentKey = key || makeApplicationKey();
+    if (!key) setKey(currentKey);
+    try {
+      const data = await apiFetch<SubmitResult>("/api/loans/applications", "POST", {
+        productCode: product.code, amount, termDays: product.min_term_days,
+        purpose: purpose || undefined, idempotencyKey: currentKey, acceptedTerms: true,
+      });
+      setResult(data);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Erreur");
+    } finally { setSubmitting(false); }
   }
 
   return (
-    <div style={{display:'grid', gap:'1.4rem', maxWidth:920}}>
-      <div>
-        <h1 style={{margin:0, fontSize:'1.8rem'}}>Demander un microcrédit</h1>
-        <p className="muted" style={{margin:'.3rem 0 0'}}>Choisissez un montant et une durée. Toutes les conditions sont affichées avant votre acceptation.</p>
-      </div>
+    <div style={{display:'grid', gap:'1.4rem', maxWidth:860}}>
+      <div><h1 style={{margin:0, fontSize:'1.8rem'}}>Demander un microcrédit d&apos;urgence</h1>
+        <p className="muted" style={{margin:'.3rem 0 0'}}>Tarifs configurables, analyse explicable et révision humaine obligatoire. Aucun fonds réel en mode sandbox.</p></div>
 
-      <Card><div style={{padding:'1.25rem', display:'grid', gap:'1rem'}}>
-        <div><label className="label" htmlFor="prod">Produit</label>
-          <select id="prod" className="input" value={productId} onChange={e=>{const p=demoProducts.find(x=>x.id===e.target.value)!; setProductId(p.id); setTermDays(p.minTermDays); setAmount(p.amountPresets[1] ?? p.minAmount);}}>
-            {demoProducts.map(p => <option key={p.id} value={p.id}>{p.name} — min {formatHTG(p.minAmount)}</option>)}
-          </select>
-          <p className="muted" style={{margin:'.4rem 0 0', fontSize:'.86rem'}}>{product.description}</p>
+      {session.kyc?.status !== "approved" && <div className="card" style={{padding:'1rem', borderLeft:'4px solid #d97706'}}>
+        <strong>Vérification d&apos;identité requise</strong> — Votre dossier KYC est actuellement « {session.kyc?.status ?? "non soumis"} ».
+        Une demande sans KYC approuvé sera refusée par les règles de risque. <Link href="/profile">Soumettre mon KYC</Link>
+      </div>}
+
+      {result ? <Card><div style={{padding:'1.4rem', display:'grid', gap:'.8rem'}}>
+        <div style={{display:'flex', justifyContent:'space-between', gap:'.5rem', flexWrap:'wrap'}}>
+          <h2 style={{margin:0, fontSize:'1.25rem'}}>Demande enregistrée</h2>
+          <span className="badge amber">{result.status === "rejected" ? "Refusée (règles de risque)" : "En attente d'analyse humaine"}</span>
         </div>
-
-        <div>
-          <label className="label">Montant souhaité (HTG)</label>
-          <div style={{display:'flex', gap:'.5rem', flexWrap:'wrap'}}>
-            {product.amountPresets.map(v => (
-              <button type="button" key={v} onClick={()=>setAmount(v)} className={`btn ${amount===v?'btn-primary':'btn-outline'}`} style={{minWidth:96, padding:'.6rem .8rem'}}>{formatHTG(v)}</button>
-            ))}
+        <p className="muted" style={{margin:0}}>Référence: {result.application_id} • Capital {formatHTG(amount)} • Frais {formatHTG(result.fee_amount)} • Total {formatHTG(result.total_repayable)} • {product?.min_term_days ?? 7} jours</p>
+        {result.score && <div style={{background:'#f6f8f7', padding:'.9rem', borderRadius:10}}>
+          <strong>Explication du score ({result.score.score}/100, {result.score.recommended_decision})</strong>
+          <ul style={{margin:'.5rem 0 0', paddingLeft:'1.2rem', fontSize:'.9rem'}}>{result.score.reasons.map((r,i)=><li key={i}>{r}</li>)}</ul>
+        </div>}
+        <p style={{margin:0, fontSize:'.88rem'}}>Aucune décision automatique définitive ni aucun décaissement : un agent de crédit doit examiner le dossier.</p>
+        <div style={{display:'flex', gap:'.7rem'}}><Link href="/loans" className="btn btn-primary">Voir mes prêts</Link><Link href="/history" className="btn btn-outline">Historique</Link></div>
+      </div></Card> : (
+        <Card><div style={{padding:'1.4rem', display:'grid', gap:'1.1rem'}}>
+          <div><label className="label" htmlFor="product">Produit</label>
+            <select id="product" className="input" value={code} onChange={e=>{ setCode(e.target.value); const p=products.find(x=>x.code===e.target.value); if(p) setAmount(p.config?.amount_presets?.at(-1) ?? p.max_amount); }}>
+              {products.map(p=><option key={p.code} value={p.code}>{p.name} ({p.min_term_days} jours)</option>)}
+            </select>
+            {product && <p className="muted" style={{margin:'.4rem 0 0', fontSize:'.86rem'}}>{product.description}</p>}
           </div>
-        </div>
-
-        <div><label className="label" htmlFor="term">Durée (jours)</label>
-          <input id="term" className="input" type="number" value={termDays} min={product.minTermDays} max={product.maxTermDays} onChange={e=>setTermDays(Number(e.target.value))}/>
-        </div>
-
-        <div><label className="label" htmlFor="purpose">Motif (facultatif)</label>
-          <input id="purpose" className="input" value={purpose} onChange={e=>setPurpose(e.target.value)} placeholder="Transport, dépense imprévue..."/>
-        </div>
-      </div></Card>
-
-      <Card><div style={{padding:'1.25rem', display:'grid', gap:'.8rem'}}>
-        <h2 style={{margin:0, fontSize:'1.2rem'}}>Conditions complètes (exemple configurable)</h2>
-        <div style={{display:'flex', justifyContent:'space-between'}}><span className="muted">Capital</span><strong>{formatHTG(amount)}</strong></div>
-        <div style={{display:'flex', justifyContent:'space-between'}}><span className="muted">Frais du produit</span><strong>{formatHTG(fee)}</strong></div>
-        <div style={{display:'flex', justifyContent:'space-between', paddingTop:'.5rem', borderTop:'1px solid var(--border)'}}><span style={{fontWeight:700}}>Total à rembourser</span><strong style={{color:'var(--brand)', fontSize:'1.2rem'}}>{formatHTG(total)}</strong></div>
-        <div style={{display:'flex', justifyContent:'space-between'}}><span className="muted">Échéance</span><strong>{termDays} jours</strong></div>
-        <div style={{background:'#f3f8f6', padding:'.85rem', borderRadius:10, fontSize:'.88rem'}}>
-          <strong>Évaluation transparente</strong> • Score indicatif: {eligibility.score}/100 • Décision recommandée: {eligibility.recommendedDecision} • Limite: {formatHTG(eligibility.maxAmount)}
-          <ul style={{margin:'.5rem 0 0', paddingLeft:'1.1rem', color:'#3c554d'}}>{eligibility.reasons.map(r=><li key={r}>{r}</li>)}</ul>
-        </div>
-        <label style={{display:'flex', gap:'.6rem', alignItems:'flex-start', fontSize:'.9rem'}}>
-          <input type="checkbox" checked={accepted} onChange={e=>setAccepted(e.target.checked)} style={{marginTop:4}}/>
-          <span>J&apos;ai lu et j&apos;accepte explicitement le montant total à rembourser, la date d&apos;échéance et les conditions affichées. Je comprends qu&apos;en mode démonstration aucun fonds réel n&apos;est déplacé.</span>
-        </label>
-        {error && <p className="badge red" style={{margin:0}}>{error}</p>}
-        <button className="btn btn-primary" onClick={submit}>Soumettre ma demande</button>
-      </div></Card>
+          {product && <div><label className="label" htmlFor="amount">Montant souhaité (HTG) — {formatHTG(product.min_amount)} à {formatHTG(product.max_amount)}</label>
+            <div style={{display:'flex', gap:'.5rem', flexWrap:'wrap'}}>
+              {presets.filter(v=>v>=product.min_amount && v<=product.max_amount).map(v=>
+                <button key={v} type="button" className={`btn ${amount===v?'btn-primary':'btn-outline'}`} onClick={()=>setAmount(v)}>{formatHTG(v)}</button>)}
+            </div></div>}
+          <div><label className="label" htmlFor="purpose">Motif (facultatif)</label><input id="purpose" className="input" value={purpose} onChange={e=>setPurpose(e.target.value)} maxLength={300} placeholder="Ex. transport, médicaments, réparation"/></div>
+          <div className="card" style={{padding:'1rem', background:'var(--brand-soft)'}}>
+            <div style={{display:'flex', justifyContent:'space-between'}}><span>Capital</span><strong>{formatHTG(amount)}</strong></div>
+            <div style={{display:'flex', justifyContent:'space-between'}}><span>Frais ({product?.fee_type === "percent" ? `${product.fee_value}%` : "forfait"})</span><strong>{formatHTG(fee)}</strong></div>
+            <div style={{display:'flex', justifyContent:'space-between', borderTop:'1px solid var(--border)', paddingTop:'.5rem', marginTop:'.5rem'}}><strong>Total à rembourser</strong><strong style={{color:'var(--brand)', fontSize:'1.1rem'}}>{formatHTG(total)}</strong></div>
+            <p className="muted" style={{margin:'.5rem 0 0', fontSize:'.82rem'}}>Montants indicatifs configurables, non définitifs. Aucun fonds réel déplacé.</p>
+          </div>
+          <label style={{display:'flex', gap:'.6rem', alignItems:'flex-start', fontSize:'.9rem'}}>
+            <input type="checkbox" checked={accepted} onChange={e=>setAccepted(e.target.checked)} style={{marginTop:'.25rem'}}/>
+            <span>J&apos;ai lu et j&apos;accepte explicitement les conditions affichées ({formatHTG(total)} à rembourser sous {product?.min_term_days ?? 7} jours). Je comprends qu&apos;une révision humaine est requise et qu&apos;aucun fonds réel n&apos;est déplacé en sandbox.</span>
+          </label>
+          {error && <p className="badge red" style={{margin:0}}>{error}</p>}
+          <button className="btn btn-primary" disabled={!accepted || !product || submitting} onClick={submit}>{submitting ? "Envoi..." : "Soumettre ma demande"}</button>
+        </div></Card>
+      )}
     </div>
   );
 }
