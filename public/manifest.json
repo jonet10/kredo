@@ -1,0 +1,13 @@
+{
+  "name": "KREDO",
+  "short_name": "KREDO",
+  "description": "Microcrédit d'urgence et services financiers — Haïti (HTG). Mode démonstration/sandbox.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f8f7",
+  "theme_color": "#0f7a5a",
+  "icons": [
+    { "src": "/icons/icon-192.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" },
+    { "src": "/icons/icon-512.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

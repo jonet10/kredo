@@ -1,69 +1,127 @@
-import Image from "next/image";
+import Link from "next/link";
+import { ArrowRight, Shield, Clock3, Smartphone, BadgeCheck, Wallet, BarChart3 } from "lucide-react";
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div>
+      <header style={{borderBottom:'1px solid var(--border)', background:'rgba(246,248,247,.9)', position:'sticky', top:0, backdropFilter:'blur(8px)'}}>
+        <div className="container" style={{display:'flex', alignItems:'center', justifyContent:'space-between', padding:'1rem 0', gap:'1rem'}}>
+          <Link href="/" style={{display:'flex', alignItems:'center', gap:'.6rem', fontWeight:800, fontSize:'1.25rem', letterSpacing:'.02em'}}>
+            <span style={{width:36,height:36,borderRadius:10,background:'var(--brand)', color:'white', display:'inline-flex', alignItems:'center', justifyContent:'center'}}>K</span>
+            KREDO
+          </Link>
+          <nav style={{display:'flex', gap:'1rem', alignItems:'center', flexWrap:'wrap'}}>
+            <Link href="#comment" className="muted">Comment ça marche</Link>
+            <Link href="#produits" className="muted">Produits</Link>
+            <Link href="/login" className="btn btn-outline" style={{padding:'.6rem 1rem'}}>Se connecter</Link>
+            <Link href="/register" className="btn btn-primary" style={{padding:'.6rem 1rem'}}>Créer un compte</Link>
+          </nav>
+        </div>
+      </header>
+
+      <main>
+        <section className="container" style={{padding:'4.5rem 0 2.5rem', display:'grid', gap:'2rem', gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))', alignItems:'center'}}>
+          <div>
+            <span className="badge green">Conçu pour Haïti • HTG • FR / Kreyòl / EN</span>
+            <h1 style={{fontSize:'clamp(2rem,5vw,3.4rem)', lineHeight:1.08, margin:'1rem 0', letterSpacing:'-.02em'}}>
+              Le microcrédit d&apos;urgence, <span style={{color:'var(--brand)'}}>simple et transparent.</span>
+            </h1>
+            <p className="muted" style={{fontSize:'1.1rem', lineHeight:1.7, maxWidth:640}}>
+              KREDO aide les particuliers et petits commerçants à accéder rapidement à un petit crédit quand l&apos;imprévu arrive. 
+              Demande en ligne, conditions claires, suivi des remboursements et historique en un seul endroit.
+            </p>
+            <div style={{display:'flex', gap:'.8rem', marginTop:'1.5rem', flexWrap:'wrap'}}>
+              <Link href="/register" className="btn btn-primary">Demander un crédit <ArrowRight size={18} /></Link>
+              <Link href="/login" className="btn btn-outline">Accéder à mon espace</Link>
+            </div>
+            <p className="muted" style={{fontSize:'.85rem', marginTop:'1rem'}}>
+              Mode démo/sandbox: aucune transaction réelle n&apos;est effectuée sans configuration et autorisations réglementaires.
+            </p>
+          </div>
+          <div className="card" style={{padding:'1.25rem', background:'linear-gradient(180deg,#ffffff,#f3faf7)'}}>
+            <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'1rem'}}>
+              <div>
+                <p className="muted" style={{margin:0,fontSize:'.85rem'}}>Crédit disponible</p>
+                <p style={{margin:'.2rem 0 0', fontSize:'2rem', fontWeight:800}}>1 500 HTG</p>
+              </div>
+              <span className="badge green">Profil vérifié</span>
+            </div>
+            <div className="card" style={{padding:'1rem', marginBottom:'1rem', borderColor:'#d7ece3'}}>
+              <div style={{display:'flex', justifyContent:'space-between', marginBottom:'.5rem'}}><span className="muted">Montant demandé</span><strong>1 500 HTG</strong></div>
+              <div style={{display:'flex', justifyContent:'space-between', marginBottom:'.5rem'}}><span className="muted">Frais (exemple)</span><strong>250 HTG</strong></div>
+              <div style={{display:'flex', justifyContent:'space-between', marginBottom:'.5rem'}}><span className="muted">Total à rembourser</span><strong style={{color:'var(--brand)'}}>1 750 HTG</strong></div>
+              <div style={{display:'flex', justifyContent:'space-between'}}><span className="muted">Échéance</span><strong>7 jours</strong></div>
+            </div>
+            <div style={{display:'grid', gap:'.6rem'}}>
+              {['Conditions affichées avant acceptation','Historique et reçus numériques','Décision explicable et traçable'].map(t => (
+                <div key={t} style={{display:'flex', gap:'.6rem', alignItems:'flex-start', fontSize:'.92rem'}}>
+                  <BadgeCheck size={18} color="var(--brand)" style={{marginTop:2}}/> <span>{t}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="produits" className="container" style={{padding:'1.5rem 0 2rem'}}>
+          <h2 style={{fontSize:'1.8rem', marginBottom:'.4rem'}}>Des services financiers utiles, étape par étape</h2>
+          <p className="muted" style={{marginBottom:'1.2rem'}}>Le MVP démarre avec le microcrédit d&apos;urgence. Les autres modules s&apos;activent selon les autorisations et partenariats.</p>
+          <div className="grid grid-3">
+            {[
+              {icon:Clock3, title:'Microcrédit d\'urgence', desc:'250 à 5 000 HTG selon éligibilité. Décision rapide, conditions claires.', badge:'MVP'},
+              {icon:Smartphone, title:'Crédit téléphone & data', desc:'Avances Digicel/Natcom via adaptateurs officiels (sandbox pour l\'instant).', badge:'Bientôt'},
+              {icon:Wallet, title:'Portefeuille & remboursements', desc:'Suivi du solde, échéances, reçus et historique des transactions.', badge:'MVP'},
+            ].map((c) => (
+              <div key={c.title} className="card" style={{padding:'1.25rem'}}>
+                <div style={{display:'flex', justifyContent:'space-between', alignItems:'flex-start'}}>
+                  <div style={{width:42,height:42,borderRadius:10,background:'var(--brand-soft)', color:'var(--brand)', display:'flex', alignItems:'center', justifyContent:'center'}}><c.icon size={22}/></div>
+                  <span className={`badge ${c.badge==='MVP' ? 'green':''}`}>{c.badge}</span>
+                </div>
+                <h3 style={{margin:'1rem 0 .4rem', fontSize:'1.1rem'}}>{c.title}</h3>
+                <p className="muted" style={{margin:0, lineHeight:1.7}}>{c.desc}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section id="comment" style={{background:'white', borderTop:'1px solid var(--border)', borderBottom:'1px solid var(--border)'}}>
+          <div className="container" style={{padding:'2.5rem 0'}}>
+            <h2 style={{fontSize:'1.8rem', marginBottom:'1.2rem'}}>Comment ça marche</h2>
+            <div className="grid grid-3">
+              {[
+                {n:'1', t:'Créez votre compte', d:'Inscription simple, vérification d\'identité et profil sécurisé.'},
+                {n:'2', t:'Demandez un montant', d:'Choisissez le montant et la durée. Le coût total est affiché avant acceptation.'},
+                {n:'3', t:'Remboursez en confiance', d:'Suivez votre échéancier, recevez des rappels et consultez vos reçus.'},
+              ].map(s => (
+                <div key={s.n} style={{padding:'.5rem'}}>
+                  <div style={{width:34,height:34,borderRadius:999,background:'var(--brand)', color:'white', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:700}}>{s.n}</div>
+                  <h3 style={{margin:'.8rem 0 .35rem'}}>{s.t}</h3>
+                  <p className="muted" style={{margin:0, lineHeight:1.7}}>{s.d}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="container" style={{padding:'2.5rem 0'}}>
+          <div className="grid grid-3">
+            <div className="card" style={{padding:'1.25rem'}}><Shield color="var(--brand)" /><h3>Contrôle & sécurité</h3><p className="muted">RLS, RBAC, audit des actions sensibles, principe du moindre privilège.</p></div>
+            <div className="card" style={{padding:'1.25rem'}}><BarChart3 color="var(--brand)" /><h3>Scoring transparent</h3><p className="muted">Règles explicables, limites configurables, révision humaine des cas sensibles.</p></div>
+            <div className="card" style={{padding:'1.25rem'}}><Wallet color="var(--brand)" /><h3>Grand livre comptable</h3><p className="muted">Écritures en partie double, traçabilité, rapprochement et intégrité des montants.</p></div>
+          </div>
+        </section>
+      </main>
+
+      <footer style={{borderTop:'1px solid var(--border)', padding:'2rem 0', marginTop:'1rem'}}>
+        <div className="container" style={{display:'flex', justifyContent:'space-between', gap:'1rem', flexWrap:'wrap'}}>
+          <div>
+            <div style={{fontWeight:800, marginBottom:'.3rem'}}>KREDO</div>
+            <p className="muted" style={{margin:0, fontSize:'.9rem'}}>Microcrédit & services financiers — Haïti (HTG)</p>
+          </div>
+          <p className="muted" style={{margin:0, fontSize:'.85rem', maxWidth:520}}>
+            KREDO ne doit pas être présenté comme agréé sans autorisation. Les fonctionnalités financières réelles restent désactivées jusqu&apos;aux validations réglementaires et partenariats.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      </footer>
     </div>
   );
 }
