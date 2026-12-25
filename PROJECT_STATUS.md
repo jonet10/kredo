@@ -59,11 +59,12 @@ Statut global: **MVP fonctionnel connecté à un projet Supabase réel (`kredo-h
 - Risque d'intégrité financière: mitigé par entiers HTG, grand livre immuable, RPC équilibrée, idempotence transactionnelle.
 - Accès direct PostgreSQL local bloqué par DNS (résolution AAAA seule pour `db.rrichrqyaedhlyrnsljx.supabase.co`); l'administration de la base s'effectue via Supabase Management API / Dashboard.
 
-## Déploiement Cloudflare Workers (en cours)
+## Déploiement Cloudflare Workers (opérationnel)
 - Projet Cloudflare `kredo` connecté au dépôt GitHub `jonet10/kredo` (branche `main`), via `@opennextjs/cloudflare@1.21.2` + `wrangler@4.177.0`.
 - `wrangler.jsonc` et `open-next.config.ts` commités : corrige l'erreur `Service binding 'WORKER_SELF_REFERENCE' references Worker 'kredo-platform' which was not found`.
 - Variables de build définies (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_DEMO_MODE=false`, `NEXT_PUBLIC_APP_URL`) et secret runtime (`SUPABASE_SERVICE_ROLE_KEY`).
 - URL Workers : `https://kredo.kredomail0.workers.dev`. Voir `docs/DEPLOYMENT_CLOUDFLARE.md` (correctifs : `WORKER_SELF_REFERENCE -> kredo`, `npm run deploy`, `cacheComponents: false` pour compatibilité Cloudflare Workers).
+- Build Cloudflare réussi (`41afd7e8-420e-4f72-8fc5-fd451f1dff92`) et vérification navigateur : `/`, `/login`, `/apply`, `/admin`, `/dashboard`, `/manifest.json`, CSS statique = 200 ; `/api/me` = 401 anonyme puis 200 après connexion `client@kredo.ht` (données Supabase réelles : « Bonjour, Jean », KYC approved, niveau 3, 1 500 G) ; `/api/admin/overview` = 403 pour un client ; aucune erreur console.
 
 ## Prochaines étapes
 1. Implémenter KYC Storage, MFA admin, rate limiting distribué et notifications sécurisées.
