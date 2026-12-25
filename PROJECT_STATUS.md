@@ -63,7 +63,7 @@ Statut global: **MVP fonctionnel connecté à un projet Supabase réel (`kredo-h
 - Projet Cloudflare `kredo` connecté au dépôt GitHub `jonet10/kredo` (branche `main`), via `@opennextjs/cloudflare@1.21.2` + `wrangler@4.177.0`.
 - `wrangler.jsonc` et `open-next.config.ts` commités : corrige l'erreur `Service binding 'WORKER_SELF_REFERENCE' references Worker 'kredo-platform' which was not found`.
 - Variables de build définies (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_DEMO_MODE=false`, `NEXT_PUBLIC_APP_URL`) et secret runtime (`SUPABASE_SERVICE_ROLE_KEY`).
-- URL Workers prévue : `https://kredo.kredomail0.workers.dev` (à activer dans l'onglet Domains si désactivé). Voir `docs/DEPLOYMENT_CLOUDFLARE.md`.
+- URL Workers : `https://kredo.kredomail0.workers.dev`. Voir `docs/DEPLOYMENT_CLOUDFLARE.md` (correctifs : `WORKER_SELF_REFERENCE -> kredo`, `npm run deploy`, `cacheComponents: false` pour compatibilité Cloudflare Workers).
 
 ## Prochaines étapes
 1. Implémenter KYC Storage, MFA admin, rate limiting distribué et notifications sécurisées.

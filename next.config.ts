@@ -1,9 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  /* Cache Components and Partial Prefetching are disabled for Cloudflare Workers
+     compatibility (@opennextjs/cloudflare: Cache Components not fully supported yet). */
+  cacheComponents: false,
+  partialPrefetching: false,
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   turbopack: {
     rules: {
