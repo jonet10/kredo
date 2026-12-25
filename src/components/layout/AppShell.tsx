@@ -33,7 +33,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     router.refresh();
   }
 
-  const nav = [...clientNav, ...(isStaff ? staffNav : [])];
+  const nav = isStaff ? staffNav : clientNav;
 
   return (
     <div style={{minHeight:'100vh'}}>
