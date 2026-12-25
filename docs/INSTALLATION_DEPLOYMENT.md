@@ -31,6 +31,7 @@ supabase db push
 - `20261225004214_rls_policies.sql` : RLS + fonctions de rôle
 - `20261225004215_seed.sql` : rôles, permissions, produits sandbox, comptes comptables, feature flags
 - `20261225004216_financial_rpcs.sql` : RPC atomiques (journal équilibré/idempotent, transitions de statut)
+- `20261225004300_grants_rpcs.sql` : grants, trigger `handle_new_user`, scoring serveur, RPC de demande/décision/acceptation/décaissement/remboursement
 
 ## Sécurité avant toute activation réelle
 - Vérifier `auth.uid()`, RLS et permissions sur chaque table.
@@ -47,11 +48,13 @@ npm test
 npm run build
 ```
 
-## Déploiement staging (Vercel + Supabase)
-1. Créer un projet Supabase dédié au staging et appliquer les migrations.
-2. Importer le dépôt GitHub dans Vercel.
-3. Définir les variables d'environnement staging (supabase URL/anon/server key, `NEXT_PUBLIC_DEMO_MODE=true` tant que non autorisé).
-4. Déployer et vérifier `/`, `/dashboard`, `/apply`, `/admin`, `/api/loans/applications` et `/api/reports/export`.
+## Déploiement Cloudflare Workers (actif) & staging Vercel
+- Cloudflare Workers avec OpenNext : voir [DEPLOYMENT_CLOUDFLARE.md](DEPLOYMENT_CLOUDFLARE.md).
+- Staging Vercel :
+  1. Créer un projet Supabase dédié au staging et appliquer les migrations.
+  2. Importer le dépôt GitHub dans Vercel.
+  3. Définir les variables d'environnement staging (supabase URL/anon/server key, `NEXT_PUBLIC_DEMO_MODE=true` tant que non autorisé).
+  4. Déployer et vérifier `/`, `/dashboard`, `/apply`, `/admin`, `/api/loans/applications` et `/api/reports/export`.
 
 ## PWA
 `public/manifest.json` et les icônes SVG sont inclus. Pour une installation Android complète, prévoir la génération d'icônes PNG 192/512 et un service worker (ou migration vers Flutter à la phase suivante).
