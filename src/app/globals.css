@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 :root {
-  --bg: rgba(246, 248, 247, 0.88);
+  --bg: #f6f8f7;
   --ink: #0f1f1a;
-  --muted: #5d6f69;
+  --muted: #0f1f1a;
   --brand: #0f7a5a;
   --brand-dark: #0a5a42;
   --brand-soft: #e7f5f0;
@@ -23,7 +23,7 @@
 * { box-sizing: border-box; }
 body {
   margin: 0;
-  background: url('/Fond.png') center/cover no-repeat fixed, var(--bg);
+  background: var(--bg);
   color: var(--ink);
   font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
@@ -48,4 +48,6 @@ a { color: inherit; text-decoration: none; }
 .table { width:100%; border-collapse: collapse; }
 .table th, .table td { padding:.85rem .75rem; text-align:left; border-bottom:1px solid var(--border); font-size:.92rem; vertical-align: top; }
 .table th { color:#4a5e58; font-weight:600; font-size:.8rem; text-transform:uppercase; letter-spacing:.03em; }
+
+
 

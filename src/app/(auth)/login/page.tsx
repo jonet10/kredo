@@ -18,6 +18,15 @@ export default function LoginPage() {
       const supabase = createClient();
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
+      const me = await fetch("/api/me", { cache: "no-store" });
+      if (me.ok) {
+        const data = await me.json();
+        const roles: string[] = data?.roles ?? [];
+        const isStaff = roles.some((r) => ["admin", "credit_agent", "finance_manager"].includes(r));
+        router.push(isStaff ? "/admin" : "/dashboard");
+        router.refresh();
+        return;
+      }
       router.push("/dashboard");
       router.refresh();
     } catch (err: unknown) {
@@ -27,8 +36,8 @@ export default function LoginPage() {
 
   return (
     <main className="container" style={{padding:'3rem 0', maxWidth:460}}>
-      <Link href="/" style={{fontWeight:800, fontSize:'1.2rem', display:'inline-flex', gap:'.5rem', alignItems:'center', marginBottom:'1.5rem'}}>
-        <span style={{width:32,height:32,borderRadius:8,background:'var(--brand)',color:'white',display:'inline-flex',alignItems:'center',justifyContent:'center'}}>K</span> KREDO
+      <Link href="/" style={{display:'flex', justifyContent:'center', alignItems:'center', marginBottom:'1.5rem'}}>
+        <img src="/Logo.png" alt="KREDO — Microcrédit · Confiance · Impact" style={{height:52, width:'auto', display:'block'}} />
       </Link>
       <div className="card" style={{padding:'1.75rem'}}>
         <h1 style={{margin:'0 0 .4rem', fontSize:'1.6rem'}}>Se connecter</h1>

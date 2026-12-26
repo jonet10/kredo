@@ -24,7 +24,7 @@ const staffNav = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { session, isStaff } = useSession();
+  const { session, loading, isStaff } = useSession();
 
   async function logout() {
     const supabase = createClient();
@@ -34,16 +34,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const nav = isStaff ? staffNav : clientNav;
+  const staffRoles = ["admin", "credit_agent", "finance_manager"];
+  const activeRole = session?.roles?.find((r) => staffRoles.includes(r)) ?? session?.roles?.[0];
 
   return (
     <div style={{minHeight:'100vh'}}>
       <header style={{background:'white', borderBottom:'1px solid var(--border)'}}>
         <div className="container" style={{display:'flex', alignItems:'center', justifyContent:'space-between', padding:'.85rem 0', gap:'1rem', flexWrap:'wrap'}}>
-          <Link href="/" style={{display:'flex', alignItems:'center', gap:'.55rem', fontWeight:800, fontSize:'1.15rem'}}>
-            <span style={{width:32,height:32,borderRadius:8,background:'var(--brand)',color:'white',display:'inline-flex',alignItems:'center',justifyContent:'center'}}>K</span> KREDO
+          <Link href="/" style={{display:'flex', alignItems:'center', gap:'.55rem'}}>
+            <img src="/Logo.png" alt="KREDO — Microcrédit · Confiance · Impact" style={{height:34, width:'auto', display:'block'}} />
           </Link>
-          <nav style={{display:'flex', gap:'.25rem', flexWrap:'wrap'}}>
-            {nav.map(item => (
+          <nav style={{display:'flex', gap:'.25rem', flexWrap:'wrap', minHeight:36}}>
+            {!loading && nav.map(item => (
               <Link key={item.href} href={item.href} style={{
                 padding:'.45rem .7rem', borderRadius:8, fontSize:'.86rem', fontWeight:600,
                 background: pathname === item.href ? 'var(--brand-soft)' : 'transparent',
@@ -52,7 +54,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             ))}
           </nav>
           <div style={{display:'flex', alignItems:'center', gap:'.7rem'}}>
-            {session && <span className="muted" style={{fontSize:'.82rem'}}>{session.profile?.full_name || session.user.email} <span className="badge">{session.roles[0]}</span></span>}
+            {session && <span className="muted" style={{fontSize:'.82rem'}}>{session.profile?.full_name || session.user.email} <span className="badge">{activeRole}</span></span>}
             <button className="btn btn-outline" style={{padding:'.45rem .8rem', fontSize:'.85rem'}} onClick={logout}>Déconnexion</button>
           </div>
         </div>

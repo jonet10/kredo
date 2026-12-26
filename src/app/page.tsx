@@ -3,12 +3,13 @@ import { ArrowRight, Shield, Clock3, Smartphone, BadgeCheck, Wallet, BarChart3 }
 
 export default function Home() {
   return (
-    <div>
-      <header style={{borderBottom:'1px solid var(--border)', background:'rgba(246,248,247,.9)', position:'sticky', top:0, backdropFilter:'blur(8px)'}}>
+    <div style={{minHeight:'100vh', background:'url(/Fond.png) center/cover no-repeat fixed', position:'relative', color:'#0f1f1a'}}>
+      <div style={{position:'fixed', inset:0, background:'linear-gradient(180deg, rgba(246,248,247,.82), rgba(246,248,247,.92))', pointerEvents:'none', zIndex:0}} />
+      <div style={{position:'relative', zIndex:1}}>
+      <header style={{borderBottom:'1px solid var(--border)', background:'rgba(246,248,247,.88)', position:'sticky', top:0, backdropFilter:'blur(8px)'}}>
         <div className="container" style={{display:'flex', alignItems:'center', justifyContent:'space-between', padding:'1rem 0', gap:'1rem'}}>
-          <Link href="/" style={{display:'flex', alignItems:'center', gap:'.6rem', fontWeight:800, fontSize:'1.25rem', letterSpacing:'.02em'}}>
-            <span style={{width:36,height:36,borderRadius:10,background:'var(--brand)', color:'white', display:'inline-flex', alignItems:'center', justifyContent:'center'}}>K</span>
-            KREDO
+          <Link href="/" style={{display:'flex', alignItems:'center', gap:'.6rem'}}>
+            <img src="/Logo.png" alt="KREDO — Microcrédit · Confiance · Impact" style={{height:38, width:'auto', display:'block'}} />
           </Link>
           <nav style={{display:'flex', gap:'1rem', alignItems:'center', flexWrap:'wrap'}}>
             <Link href="#comment" className="muted">Comment ça marche</Link>
@@ -111,7 +112,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer style={{borderTop:'1px solid var(--border)', padding:'2rem 0', marginTop:'1rem'}}>
+      <footer style={{borderTop:'1px solid var(--border)', padding:'2rem 0', marginTop:'1rem', background:'rgba(246,248,247,.88)'}}>
         <div className="container" style={{display:'flex', justifyContent:'space-between', gap:'1rem', flexWrap:'wrap'}}>
           <div>
             <div style={{fontWeight:800, marginBottom:'.3rem'}}>KREDO</div>
@@ -122,6 +123,7 @@ export default function Home() {
           </p>
         </div>
       </footer>
+      </div>
     </div>
   );
 }
