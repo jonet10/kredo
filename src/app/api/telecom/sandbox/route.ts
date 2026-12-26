@@ -1,8 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getAuthContext, unauthorized } from "@/lib/server/auth";
-import { checkRateLimit } from "@/lib/server/rate-limit";
+import { coreRateLimit } from "@/lib/core/security";
 
 const schema = z.object({
   phone: z.string().regex(/^\+509\s?[0-9]{8}$/, "Numéro haïtien +509 attendu"),
@@ -10,11 +11,15 @@ const schema = z.object({
   productType: z.enum(["airtime", "data_bundle"]).default("airtime"),
   amount: z.number().int().min(50).max(5000),
   idempotencyKey: z.string().min(8).max(128),
+  offerCode: z.string().min(3).max(64).optional(),
 });
 
-/** Sandbox simulation only. FEATURE_TELECOM_REAL is OFF: no operator API calls. */
+/**
+ * Sandbox telecom order. Delegates to core_telecom_order RPC (idempotent, ledger/wallet tracked).
+ * No real operator API call and no real delivery confirmation.
+ */
 export async function POST(request: NextRequest) {
-  const rate = checkRateLimit(request, "telecom", 8, 60_000);
+  const rate = await coreRateLimit(request, "telecom", 8, 60_000);
   if (rate) return rate;
   const ctx = await getAuthContext();
   if (!ctx) return unauthorized();
@@ -23,31 +28,44 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Validation échouée", details: parsed.error.flatten() }, { status: 400 });
   }
+
+  const admin = createAdminClient();
+  let offerCode = parsed.data.offerCode;
+  if (!offerCode) {
+    const { data: offer } = await admin
+      .from("telecom_offers")
+      .select("code, provider:telecom_providers!inner(code)")
+      .eq("product_type", parsed.data.productType)
+      .eq("amount", parsed.data.amount)
+      .eq("active", true)
+      .eq("provider.code", parsed.data.operator)
+      .limit(1)
+      .maybeSingle();
+    offerCode = (offer as { code?: string } | null)?.code;
+  }
+  if (!offerCode) {
+    return NextResponse.json({ error: "Aucune offre sandbox active ne correspond à cette demande." }, { status: 400 });
+  }
+
   const supabase = await createClient();
-  const { data: provider } = await supabase.from("telecom_providers").select("id").eq("code", "sandbox_telco").maybeSingle();
-  const reference = `SANDBOX-TEL-${Date.now()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
-  const { data, error } = await supabase
-    .from("telecom_transactions")
-    .insert({
-      user_id: ctx.userId,
-      provider_id: provider?.id ?? null,
-      phone_number: parsed.data.phone,
-      operator: parsed.data.operator,
-      product_type: parsed.data.productType,
-      amount: parsed.data.amount,
-      fee_amount: 0,
-      total_due: parsed.data.amount,
-      status: "succeeded",
-      reference,
-      idempotency_key: parsed.data.idempotencyKey,
-      metadata: { sandbox: true, delivered: false, note: "Simulation only — no real top-up" },
-    })
-    .select("id, reference, amount, status, created_at")
-    .single();
+  const { data, error } = await supabase.rpc("core_telecom_order", {
+    p_offer_code: offerCode,
+    p_phone: parsed.data.phone,
+    p_operator: parsed.data.operator,
+    p_idempotency_key: parsed.data.idempotencyKey,
+  });
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+  const result = (data ?? {}) as Record<string, unknown>;
   return NextResponse.json({
-    ...data,
+    id: result.transaction_id ?? null,
+    reference: result.reference ?? null,
+    amount: result.amount ?? parsed.data.amount,
+    status: result.status ?? "accepted_sandbox",
+    created_at: null,
     sandbox: true,
-    notice: "Simulation enregistrée. Aucune recharge réelle effectuée auprès de Digicel ou Natcom.",
+    delivered: false,
+    offer_code: result.offer_code ?? offerCode,
+    notice: "Simulation enregistrée (ledger/wallet suivis). Aucune recharge réelle effectuée auprès de Digicel ou Natcom.",
   });
 }

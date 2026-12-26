@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, Wallet, History, ShieldCheck } from "lucide-react";
+import { ArrowRight, Wallet, History, ShieldCheck, Building2, Phone, Gauge, Layers } from "lucide-react";
 import { StatCard, StatusBadge, Card } from "@/components/ui/primitives";
 import { AuthRequired } from "@/components/ui/AuthRequired";
 import { useSession, apiFetch } from "@/lib/client/use-session";
@@ -13,13 +13,17 @@ interface LoanRow {
   credit_products?: { name: string } | null;
 }
 
+type CoreModule = { code: string; status: string; sandboxOnly: boolean; name: { fr: string } };
+
 export default function DashboardPage() {
   const { session, loading } = useSession();
   const [loans, setLoans] = useState<LoanRow[]>([]);
+  const [modules, setModules] = useState<CoreModule[]>([]);
 
   useEffect(() => {
     if (!session) return;
     apiFetch<{ loans: LoanRow[] }>("/api/loans").then(d => setLoans(d.loans ?? [])).catch(() => {});
+    fetch("/api/core/modules").then(r => r.json()).then(d => setModules(d.modules ?? [])).catch(() => {});
   }, [session]);
 
   if (loading) return <p className="muted">Chargement...</p>;
@@ -74,6 +78,33 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+
+      <Card><div style={{padding:'1.25rem'}}>
+        <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'.9rem'}}>
+          <h2 style={{margin:0, fontSize:'1.15rem'}}>Modules KREDO</h2>
+          <span className="muted" style={{fontSize:'.82rem'}}>Microcrédit · Business · Telecom · Wallet · Score</span>
+        </div>
+        <div className="grid grid-3" style={{gap:'.75rem'}}>
+          {(modules.length ? modules : [
+            {code:'microcredit',status:'active',name:{fr:'Microcrédit'},sandboxOnly:false},
+            {code:'business',status:'active',name:{fr:'Business'},sandboxOnly:false},
+            {code:'telecom',status:'sandbox',name:{fr:'Telecom'},sandboxOnly:true},
+            {code:'wallet',status:'active',name:{fr:'Wallet'},sandboxOnly:false},
+            {code:'score',status:'active',name:{fr:'Score'},sandboxOnly:false},
+          ] as CoreModule[]).map((m) => {
+            const href = m.code==='microcredit'?'/apply': m.code==='business'?'/business': m.code==='telecom'?'/telecom': m.code==='wallet'?'/wallet':'/score';
+            const Icon = m.code==='business'?Building2: m.code==='telecom'?Phone: m.code==='wallet'?Wallet: m.code==='score'?Gauge:Layers;
+            const label = m.status==='sandbox'?'Sandbox': m.status==='active'?'Actif': m.status==='unavailable'?'Indisponible':'Bientôt';
+            return (
+              <Link key={m.code} href={href} className="card" style={{padding:'1rem', display:'grid', gap:'.35rem', textDecoration:'none', color:'inherit'}}>
+                <div style={{display:'flex', justifyContent:'space-between', alignItems:'center'}}><Icon size={18} color="var(--brand)"/><span className="badge">{label}</span></div>
+                <strong>{m.name?.fr || m.code}</strong>
+                <span className="muted" style={{fontSize:'.8rem'}}>{m.sandboxOnly ? 'Simulation uniquement' : 'Module intégré au noyau KREDO'}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </div></Card>
     </div>
   );
 }

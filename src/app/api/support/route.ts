@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getAuthContext, unauthorized } from "@/lib/server/auth";
-import { checkRateLimit } from "@/lib/server/rate-limit";
+import { assertSameOrigin, coreRateLimit } from "@/lib/core/security";
 
 const schema = z.object({
   subject: z.string().min(3).max(200),
@@ -10,7 +10,9 @@ const schema = z.object({
 });
 
 export async function POST(request: NextRequest) {
-  const rate = checkRateLimit(request, "support", 5, 60_000);
+  const originErr = assertSameOrigin(request);
+  if (originErr) return originErr;
+  const rate = await coreRateLimit(request, "support", 5, 60_000);
   if (rate) return rate;
   const ctx = await getAuthContext();
   if (!ctx) return unauthorized();
