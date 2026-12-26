@@ -35,7 +35,10 @@ const staffNav: NavGroup[] = [
   { label: "Clients & Crédit", items: [
     { href: "/admin/users", label: "Utilisateurs" },
     { href: "/admin/companies", label: "Entreprises" },
-    { href: "/admin/products", label: "Produits" },
+    { href: "/admin/products", label: "Produits crédit" },
+    { href: "/admin/telecom-offers", label: "Offres télécom" },
+    { href: "/admin/fee-rules", label: "Frais & règles" },
+    { href: "/admin/limits", label: "Limites clients" },
     { href: "/admin/scores", label: "Scores" },
     { href: "/admin/disputes", label: "Litiges" },
   ]},

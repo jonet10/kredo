@@ -11,6 +11,16 @@ const schema = z.object({
   availableAmount: z.number().int().min(0).max(500000),
 });
 
+export async function GET() {
+  const ctx = await getAuthContext();
+  if (!ctx) return unauthorized();
+  if (!hasPermission(ctx, "limits.manage") && !hasPermission(ctx, "users.read")) return forbidden("limits.manage");
+  const admin = createAdminClient();
+  const { data, error } = await admin.from("credit_limits").select("*, profile:profiles(full_name,email)").order("updated_at", { ascending: false }).limit(200);
+  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  return NextResponse.json({ limits: data ?? [] });
+}
+
 export async function POST(request: NextRequest) {
   const originErr = assertSameOrigin(request);
   if (originErr) return originErr;
