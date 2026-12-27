@@ -31,11 +31,21 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
   const parsed = schema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Validation échouée", details: parsed.error.flatten() }, { status: 400 });
+  const admin = createAdminClient();
+  const { data: offer } = await admin
+    .from("telecom_offers")
+    .select("code, provider:telecom_providers!inner(code)")
+    .eq("code", parsed.data.offerCode)
+    .eq("is_active", true)
+    .maybeSingle();
+  const offerProvider = (offer as { provider?: { code?: string } } | null)?.provider?.code;
+  if (!offerProvider) return NextResponse.json({ error: "Offre indisponible." }, { status: 400 });
+
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("core_telecom_order", {
     p_offer_code: parsed.data.offerCode,
     p_phone: parsed.data.phone,
-    p_operator: parsed.data.operator,
+    p_operator: offerProvider,
     p_idempotency_key: parsed.data.idempotencyKey,
   });
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });

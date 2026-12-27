@@ -29,8 +29,19 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Validation échouée", details: parsed.error.flatten() }, { status: 400 });
   }
 
+  // Contrôle de cohérence numéro / opérateur sélectionné (sandbox).
+  const digits = parsed.data.phone.replace(/\D/g, "");
+  const prefix = digits.slice(3, 5);
+  if (parsed.data.operator === "digicel" && !["34", "37"].includes(prefix)) {
+    return NextResponse.json({ error: "Numéro non cohérent avec Digicel (34/37)." }, { status: 400 });
+  }
+  if (parsed.data.operator === "natcom" && !["38", "39"].includes(prefix)) {
+    return NextResponse.json({ error: "Numéro non cohérent avec Natcom (38/39)." }, { status: 400 });
+  }
+
   const admin = createAdminClient();
   let offerCode = parsed.data.offerCode;
+  let offerProvider = "sandbox_telco";
   if (!offerCode) {
     // 1) Offre dédiée à l'opérateur si existante, 2) repli sur le catalogue sandbox partagé.
     for (const providerCode of [parsed.data.operator, "sandbox_telco"]) {
@@ -43,8 +54,8 @@ export async function POST(request: NextRequest) {
         .eq("provider.code", providerCode)
         .limit(1)
         .maybeSingle();
-      const code = (offer as { code?: string } | null)?.code;
-      if (code) { offerCode = code; break; }
+      const row = offer as { code?: string; provider?: { code?: string } } | null;
+      if (row?.code) { offerCode = row.code; offerProvider = row.provider?.code ?? providerCode; break; }
     }
   }
   if (!offerCode) {
@@ -55,7 +66,7 @@ export async function POST(request: NextRequest) {
   const { data, error } = await supabase.rpc("core_telecom_order", {
     p_offer_code: offerCode,
     p_phone: parsed.data.phone,
-    p_operator: parsed.data.operator,
+    p_operator: offerProvider,
     p_idempotency_key: parsed.data.idempotencyKey,
   });
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
@@ -69,6 +80,7 @@ export async function POST(request: NextRequest) {
     created_at: null,
     sandbox: true,
     delivered: false,
+    operator: parsed.data.operator,
     offer_code: result.offer_code ?? offerCode,
     notice: "Simulation enregistrée (ledger/wallet suivis). Aucune recharge réelle effectuée auprès de Digicel ou Natcom.",
   });
