@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
     p_operator: offerProvider,
     p_idempotency_key: parsed.data.idempotencyKey,
   });
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  if (error) return NextResponse.json({ error: error.message, code: error.code, details: error.details, hint: error.hint }, { status: 400 });
 
   const result = (data ?? {}) as Record<string, unknown>;
   return NextResponse.json({
