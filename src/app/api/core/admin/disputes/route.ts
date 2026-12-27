@@ -16,7 +16,7 @@ export async function GET() {
   if (!ctx) return unauthorized();
   if (!hasPermission(ctx, "disputes.review")) return forbidden("disputes.review");
   const admin = createAdminClient();
-  const { data, error } = await admin.from("disputes").select("*, profile:profiles(full_name,email)").order("created_at", { ascending: false }).limit(100);
+  const { data, error } = await admin.from("disputes").select("*").order("created_at", { ascending: false }).limit(100);
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   return NextResponse.json({ disputes: data ?? [] });
 }
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
     p_dispute_id: parsed.data.disputeId,
     p_decision: parsed.data.decision,
     p_resolution: parsed.data.resolution,
-    p_adjust_journal_id: null,
+    p_journal_id: null,
   });
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   return NextResponse.json(data);

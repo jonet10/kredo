@@ -10,9 +10,8 @@ const schema = z.object({
   operation: z.string().min(2).max(40),
   fee_type: z.enum(["flat", "percent"]).default("flat"),
   fee_value: z.number().int().min(0),
-  min_fee: z.number().int().min(0).default(0),
-  max_fee: z.number().int().min(0).default(0),
-  active: z.boolean().default(true),
+  is_active: z.boolean().default(true),
+  config: z.record(z.string(), z.unknown()).default({}),
 });
 
 export async function GET() {
@@ -46,14 +45,13 @@ export async function PATCH(request: NextRequest) {
   const ctx = await getAuthContext();
   if (!ctx) return unauthorized();
   if (!hasPermission(ctx, "fees.manage")) return forbidden("fees.manage");
-  const body = await request.json().catch(() => null) as { id?: string; active?: boolean; fee_value?: number; min_fee?: number; max_fee?: number } | null;
+  const body = await request.json().catch(() => null) as { id?: string; is_active?: boolean; fee_value?: number; config?: Record<string, unknown> } | null;
   if (!body?.id) return NextResponse.json({ error: "id requis" }, { status: 400 });
   const admin = createAdminClient();
   const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
-  if (typeof body.active === "boolean") patch.active = body.active;
+  if (typeof body.is_active === "boolean") patch.is_active = body.is_active;
   if (typeof body.fee_value === "number") patch.fee_value = body.fee_value;
-  if (typeof body.min_fee === "number") patch.min_fee = body.min_fee;
-  if (typeof body.max_fee === "number") patch.max_fee = body.max_fee;
+  if (body.config && typeof body.config === "object") patch.config = body.config;
   const { data, error } = await admin.from("fee_rules").update(patch).eq("id", body.id).select("*").single();
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   return NextResponse.json({ feeRule: data });

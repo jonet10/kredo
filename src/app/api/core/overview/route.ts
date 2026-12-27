@@ -11,11 +11,11 @@ export async function GET() {
 
   const [wallets, loans, score, tx, notifications, repayments, companies, settings] = await Promise.all([
     admin.from("wallets").select("*").eq("user_id", ctx.userId).limit(10),
-    admin.from("loans").select("id,status,principal,fee_amount,penalty_amount,total_due,total_paid,outstanding_amount,due_date,disbursed_at").eq("user_id", ctx.userId).order("created_at", { ascending: false }).limit(10),
+    admin.from("loans").select("id,status,principal_amount,fee_amount,penalty_amount,total_due,total_paid,outstanding_amount,due_date,disbursed_at").eq("user_id", ctx.userId).order("created_at", { ascending: false }).limit(10),
     admin.from("credit_scores").select("*").eq("user_id", ctx.userId).order("calculated_at", { ascending: false }).limit(1).maybeSingle(),
-    admin.from("wallet_transactions").select("id,type,direction,amount,fee_amount,reference,created_at,description").eq("user_id", ctx.userId).order("created_at", { ascending: false }).limit(10),
+    admin.from("wallet_transactions").select("id,type,direction,amount,fee_amount,reference,created_at").eq("user_id", ctx.userId).order("created_at", { ascending: false }).limit(10),
     admin.from("notifications").select("id,title,body,status,created_at,event_type").eq("user_id", ctx.userId).order("created_at", { ascending: false }).limit(10),
-    admin.from("loan_schedules").select("id,loan_id,installment_no,due_date,total_due,penalty_due,principal_paid,fee_paid,penalty_paid,status").in("status", ["due", "partial", "late"]).order("due_date", { ascending: true }).limit(10),
+    admin.from("loan_schedules").select("id,loan_id,installment_no,due_date,principal_due,fee_due,penalty_due,total_due,amount_paid,status").in("status", ["due", "partial", "late"]).order("due_date", { ascending: true }).limit(10),
     admin.from("company_members").select("role, companies(id,name,status,kyc_status,outstanding_amount,credit_limit_max)").eq("user_id", ctx.userId).eq("is_active", true).limit(10),
     admin.from("system_settings").select("key,value").in("key", ["feature_flags", "usd_display_rate"]).limit(5),
   ]);

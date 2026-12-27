@@ -8,10 +8,13 @@ const schema = z.object({
   provider_code: z.enum(["digicel", "natcom", "sandbox_telco"]),
   code: z.string().min(3).max(64),
   name: z.string().min(2).max(120),
-  product_type: z.enum(["airtime", "data_bundle"]),
-  amount: z.number().int().min(1),
-  fee_amount: z.number().int().min(0).default(0),
-  active: z.boolean().default(true),
+  offer_type: z.enum(["airtime", "data_bundle", "mixed"]),
+  amount_htg: z.number().int().min(1),
+  minutes: z.number().int().min(0).default(0),
+  data_mb: z.number().int().min(0).default(0),
+  validity_days: z.number().int().min(1).default(30),
+  is_active: z.boolean().default(true),
+  is_sandbox: z.boolean().default(true),
 });
 
 export async function GET() {
@@ -19,7 +22,7 @@ export async function GET() {
   if (!ctx) return unauthorized();
   if (!hasPermission(ctx, "telecom.read") && !hasPermission(ctx, "products.manage")) return forbidden("telecom.read");
   const admin = createAdminClient();
-  const { data, error } = await admin.from("telecom_offers").select("*, provider:telecom_providers(id,code,name)").order("amount");
+  const { data, error } = await admin.from("telecom_offers").select("*, provider:telecom_providers(id,code,name,is_sandbox)").order("amount_htg");
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   return NextResponse.json({ offers: data ?? [] });
 }
@@ -36,14 +39,11 @@ export async function POST(request: NextRequest) {
   const admin = createAdminClient();
   const { data: provider } = await admin.from("telecom_providers").select("id").eq("code", parsed.data.provider_code).maybeSingle();
   if (!provider) return NextResponse.json({ error: "Fournisseur introuvable" }, { status: 400 });
+  const { provider_code: _ignore, ...fields } = parsed.data;
+  void _ignore;
   const { data, error } = await admin.from("telecom_offers").insert({
+    ...fields,
     provider_id: (provider as { id: string }).id,
-    code: parsed.data.code,
-    name: parsed.data.name,
-    product_type: parsed.data.product_type,
-    amount: parsed.data.amount,
-    fee_amount: parsed.data.fee_amount,
-    active: parsed.data.active,
   }).select("*, provider:telecom_providers(code,name)").single();
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   return NextResponse.json({ offer: data }, { status: 201 });
@@ -55,13 +55,12 @@ export async function PATCH(request: NextRequest) {
   const ctx = await getAuthContext();
   if (!ctx) return unauthorized();
   if (!hasPermission(ctx, "products.manage")) return forbidden("products.manage");
-  const body = await request.json().catch(() => null) as { id?: string; active?: boolean; fee_amount?: number; amount?: number; name?: string } | null;
+  const body = await request.json().catch(() => null) as { id?: string; is_active?: boolean; amount_htg?: number; name?: string } | null;
   if (!body?.id) return NextResponse.json({ error: "id requis" }, { status: 400 });
   const admin = createAdminClient();
   const patch: Record<string, unknown> = {};
-  if (typeof body.active === "boolean") patch.active = body.active;
-  if (typeof body.fee_amount === "number") patch.fee_amount = body.fee_amount;
-  if (typeof body.amount === "number") patch.amount = body.amount;
+  if (typeof body.is_active === "boolean") patch.is_active = body.is_active;
+  if (typeof body.amount_htg === "number") patch.amount_htg = body.amount_htg;
   if (typeof body.name === "string") patch.name = body.name;
   const { data, error } = await admin.from("telecom_offers").update(patch).eq("id", body.id).select("*, provider:telecom_providers(code,name)").single();
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });

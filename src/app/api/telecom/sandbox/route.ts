@@ -8,8 +8,8 @@ import { coreRateLimit } from "@/lib/core/security";
 const schema = z.object({
   phone: z.string().regex(/^\+509\s?[0-9]{8}$/, "Numéro haïtien +509 attendu"),
   operator: z.enum(["digicel", "natcom"]),
-  productType: z.enum(["airtime", "data_bundle"]).default("airtime"),
-  amount: z.number().int().min(50).max(5000),
+  productType: z.enum(["airtime", "data_bundle", "mixed"]).default("airtime"),
+  amount: z.number().int().min(1).max(50000),
   idempotencyKey: z.string().min(8).max(128),
   offerCode: z.string().min(3).max(64).optional(),
 });
@@ -35,9 +35,9 @@ export async function POST(request: NextRequest) {
     const { data: offer } = await admin
       .from("telecom_offers")
       .select("code, provider:telecom_providers!inner(code)")
-      .eq("product_type", parsed.data.productType)
-      .eq("amount", parsed.data.amount)
-      .eq("active", true)
+      .eq("offer_type", parsed.data.productType)
+      .eq("amount_htg", parsed.data.amount)
+      .eq("is_active", true)
       .eq("provider.code", parsed.data.operator)
       .limit(1)
       .maybeSingle();

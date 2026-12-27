@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 
-type ModuleRow = { code: string; name_fr: string; status: string; sandbox_only: boolean };
+type ModuleRow = { code: string; name_fr: string; status: string; required_flags?: string[] };
 
 const STATUSES = ["active", "sandbox", "unavailable", "coming_soon"];
 
@@ -37,10 +37,10 @@ export default function AdminModulesPage() {
       {error && <div className="card" style={{ borderColor: "#fca5a5", color: "#991b1b" }}>{error}</div>}
       <div className="card">
         <div style={{ overflowX: "auto" }}>
-          <table className="table"><thead><tr><th>Code</th><th>Nom</th><th>Statut</th><th>Sandbox</th><th>Changer statut</th></tr></thead>
+          <table className="table"><thead><tr><th>Code</th><th>Nom</th><th>Statut</th><th>Flags requis</th><th>Changer statut</th></tr></thead>
             <tbody>{modules.map((m) => (
               <tr key={m.code}>
-                <td>{m.code}</td><td>{m.name_fr}</td><td><span className="badge">{m.status}</span></td><td>{String(m.sandbox_only)}</td>
+                <td>{m.code}</td><td>{m.name_fr}</td><td><span className="badge">{m.status}</span></td><td style={{fontSize:".8rem"}}>{(m.required_flags || []).join(", ") || "—"}</td>
                 <td>
                   <select className="input" value={m.status} onChange={(e) => void updateStatus(m.code, e.target.value)} style={{ minWidth: 160 }}>
                     {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}

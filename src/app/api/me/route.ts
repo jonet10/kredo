@@ -15,7 +15,7 @@ export async function GET() {
     admin.from("credit_limits").select("level, max_amount, available_amount, outstanding_amount").eq("user_id", ctx.userId).maybeSingle(),
     admin.from("wallets").select("currency, available_balance, pending_balance, borrowed_balance, repaid_balance").eq("user_id", ctx.userId).maybeSingle(),
     admin.from("identity_verifications").select("id, status, document_type, submitted_at, rejection_reason").eq("user_id", ctx.userId).order("created_at", { ascending: false }).limit(1).maybeSingle(),
-    admin.from("credit_scores").select("id, score, grade, risk_level, reasons, breakdown, calculated_at, model_version").eq("user_id", ctx.userId).order("calculated_at", { ascending: false }).limit(1).maybeSingle(),
+    admin.from("credit_scores").select("id, score, level, risk_level, recommended_decision, reasons, factors, calculated_at, model_version").eq("user_id", ctx.userId).order("calculated_at", { ascending: false }).limit(1).maybeSingle(),
     admin.from("company_members").select("role, companies(id,name,status,kyc_status)").eq("user_id", ctx.userId).eq("is_active", true).limit(20),
     admin.from("system_settings").select("key,value").in("key", ["feature_flags", "usd_display_rate", "require_admin_mfa"]).limit(10),
   ]);

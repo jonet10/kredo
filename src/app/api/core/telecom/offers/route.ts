@@ -8,9 +8,9 @@ export async function GET() {
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("telecom_offers")
-    .select("*, provider:telecom_providers(code,name,is_active,sandbox_only)")
-    .eq("active", true)
-    .order("amount");
+    .select("*, provider:telecom_providers(code,name,is_active,is_sandbox)")
+    .eq("is_active", true)
+    .order("amount_htg");
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   return NextResponse.json({ offers: data ?? [], sandbox: true, notice: "Offres sandbox uniquement. Aucune livraison opérateur réelle." });
 }

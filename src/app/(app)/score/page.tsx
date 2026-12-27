@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 
-type Score = { score: number; grade: string; risk_level: string; reasons?: string[]; model_version?: string; calculated_at?: string };
-type Level = { level: number; label: string; min_score: number; max_score: number; max_amount_htg: number; description: string };
+type Score = { score: number; level: number; risk_level: string; reasons?: string[] | Record<string, unknown>; model_version?: string; calculated_at?: string };
+type Level = { level: number; label_fr: string; min_score: number; max_score: number; max_amount_htg: number; color: string };
 type Review = { id: string; status: string; reason: string; created_at?: string };
 type ScorePayload = { score: Score | null; levels: Level[]; reviews: Review[] };
 
@@ -41,12 +41,12 @@ export default function ScorePage() {
           {!data ? <p className="muted">Chargement...</p> : data.score ? (
             <div>
               <div style={{ fontSize: "2rem", fontWeight: 800, color: "var(--brand)" }}>{data.score.score} <span style={{ fontSize: "1rem" }}>/ 100</span></div>
-              <p><strong>Niveau:</strong> {data.score.grade} · <strong>Risque:</strong> {data.score.risk_level}</p>
+              <p><strong>Niveau:</strong> Niveau {data.score.level} · <strong>Risque:</strong> {data.score.risk_level}</p>
               <p className="muted" style={{ fontSize: ".85rem" }}>Modèle: {data.score.model_version || "v1"} · {data.score.calculated_at?.slice(0, 19).replace("T", " ")}</p>
               <div style={{ marginTop: ".75rem" }}>
                 <strong>Raisons / explication</strong>
                 <ul style={{ marginTop: ".35rem", paddingLeft: "1.1rem" }}>
-                  {(data.score.reasons || []).map((r, i) => <li key={i} className="muted" style={{ fontSize: ".9rem" }}>{r}</li>)}
+                  {Array.isArray(data.score.reasons) ? data.score.reasons.map((r, i) => <li key={i} className="muted" style={{ fontSize: ".9rem" }}>{String(r)}</li>) : <li className="muted" style={{ fontSize: ".9rem" }}>{JSON.stringify(data.score.reasons ?? {})}</li>}
                 </ul>
               </div>
             </div>
@@ -57,8 +57,8 @@ export default function ScorePage() {
           <div style={{ display: "grid", gap: ".5rem" }}>
             {(data?.levels || []).map((l) => (
               <div key={l.level} style={{ border: "1px solid var(--border)", borderRadius: 10, padding: ".6rem .75rem" }}>
-                <div style={{ display: "flex", justifyContent: "space-between" }}><strong>Niveau {l.level} — {l.label}</strong><span className="muted">{l.min_score}-{l.max_score}</span></div>
-                <div className="muted" style={{ fontSize: ".85rem" }}>Limite max: {l.max_amount_htg} HTG · {l.description}</div>
+                <div style={{ display: "flex", justifyContent: "space-between" }}><strong>Niveau {l.level} — {l.label_fr}</strong><span className="muted">{l.min_score}-{l.max_score}</span></div>
+                <div className="muted" style={{ fontSize: ".85rem" }}>Limite max: {l.max_amount_htg} HTG</div>
               </div>
             ))}
           </div>
