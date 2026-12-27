@@ -2,7 +2,7 @@ export const CURRENCY = "HTG" as const;
 
 export function formatHTG(amount: number): string {
   const safe = Number.isFinite(amount) ? Math.trunc(amount) : 0;
-  return new Intl.NumberFormat("fr-HT", { style: "currency", currency: "HTG", maximumFractionDigits: 0 }).format(safe);
+  return `${safe.toLocaleString("fr-FR")} HTG`;
 }
 
 export function parseHTG(input: string | number): number {
