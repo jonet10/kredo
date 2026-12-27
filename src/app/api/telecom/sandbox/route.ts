@@ -32,16 +32,20 @@ export async function POST(request: NextRequest) {
   const admin = createAdminClient();
   let offerCode = parsed.data.offerCode;
   if (!offerCode) {
-    const { data: offer } = await admin
-      .from("telecom_offers")
-      .select("code, provider:telecom_providers!inner(code)")
-      .eq("offer_type", parsed.data.productType)
-      .eq("amount_htg", parsed.data.amount)
-      .eq("is_active", true)
-      .eq("provider.code", parsed.data.operator)
-      .limit(1)
-      .maybeSingle();
-    offerCode = (offer as { code?: string } | null)?.code;
+    // 1) Offre dédiée à l'opérateur si existante, 2) repli sur le catalogue sandbox partagé.
+    for (const providerCode of [parsed.data.operator, "sandbox_telco"]) {
+      const { data: offer } = await admin
+        .from("telecom_offers")
+        .select("code, provider:telecom_providers!inner(code)")
+        .eq("offer_type", parsed.data.productType)
+        .eq("amount_htg", parsed.data.amount)
+        .eq("is_active", true)
+        .eq("provider.code", providerCode)
+        .limit(1)
+        .maybeSingle();
+      const code = (offer as { code?: string } | null)?.code;
+      if (code) { offerCode = code; break; }
+    }
   }
   if (!offerCode) {
     return NextResponse.json({ error: "Aucune offre sandbox active ne correspond à cette demande." }, { status: 400 });
