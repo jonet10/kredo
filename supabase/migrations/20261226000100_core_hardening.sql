@@ -380,7 +380,7 @@ begin
   end if;
   if coalesce(v_age, 0) < 7 then
     v_score := v_score - 20;
-    v_reasons := v_reasons || '["Compte trop recent (< 7 jours)]'::jsonb;
+    v_reasons := v_reasons || '["Compte trop recent (< 7 jours)"]'::jsonb;
   end if;
   if v_limit.id is null then
     v_decision := 'REJECT'; v_risk := 'high';
